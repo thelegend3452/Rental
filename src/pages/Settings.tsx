@@ -8,10 +8,11 @@ import {
     updatePassword,
 } from 'firebase/auth'
 import { collection, doc, getDocs, writeBatch } from 'firebase/firestore'
-import { auth, db, googleProvider } from '../lib/firebase'
+import { auth, db, googleProvider, storage } from '../lib/firebase'
 import { useAuth } from '../auth/AuthProvider'
 import { useExpenses, useLeases, usePayments, useProperties } from '../lib/db'
 import { Button, Card, Field } from '../components/ui'
+import {deleteObject, ref as storageRef} from "firebase/storage";
 import { toISO } from '../lib/rent'
 import NotificationSettings from '../components/NotificationSettings'
 
@@ -69,6 +70,7 @@ export default function Settings() {
 
             <DeleteAccount
                 hasPassword={hasPassword}
+                files={leases.flatMap((l) => (l.documents ?? []).map((d) => d.path))}
                 docs={{
                     properties: properties.map((d) => d.id),
                     leases: leases.map((d) => d.id),
@@ -126,7 +128,7 @@ function ChangePassword() {
 
 type DocIds = Record<'properties' | 'leases' | 'payments' | 'expenses', string[]>
 
-function DeleteAccount({ hasPassword, docs }: { hasPassword: boolean; docs: DocIds }) {
+function DeleteAccount({ hasPassword, docs, files }: { hasPassword: boolean; docs: DocIds; files: string[] }) {
     const [open, setOpen] = useState(false)
     const [confirmText, setConfirmText] = useState('')
     const [password, setPassword] = useState('')
@@ -146,6 +148,7 @@ function DeleteAccount({ hasPassword, docs }: { hasPassword: boolean; docs: DocI
             } else {
                 await reauthenticateWithPopup(user, googleProvider)
             }
+            await Promise.all(files.map((path) => deleteObject(storageRef(storage, path)).catch(() => {})))
 
             const log = await getDocs(collection(db, 'users', user.uid, 'notificationLog'))
             const all = [

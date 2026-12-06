@@ -1,5 +1,6 @@
 {
   "firestore": { "rules": "firestore.rules" },
+  "storage": {"rules":  "storage.rules"},
   "functions": [{ "source": "functions", "codebase": "default", "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"] }],
   "hosting": {
     "public": "dist",

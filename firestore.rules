@@ -26,7 +26,7 @@ service cloud.firestore {
 
     function validLease(d) {
       return d.keys().hasOnly(['propertyId', 'tenantName', 'tenantPhone', 'tenantEmail', 'startDate', 'endDate',
-                               'rent', 'rentChanges', 'deposit', 'dueDay', 'active', 'notes'])
+                               'rent', 'rentChanges', 'deposit', 'dueDay', 'active', 'notes', 'documents'])
         && nonEmpty(d.propertyId, 100)
         && nonEmpty(d.tenantName, 100)
         && str(d.tenantPhone, 30)
@@ -38,7 +38,8 @@ service cloud.firestore {
         && money(d.deposit)
         && d.dueDay is int && d.dueDay >= 1 && d.dueDay <= 28
         && d.active is bool
-        && str(d.notes, 1000);
+        && str(d.notes, 1000)
+        && (!('documents' in d) || (d.documents is list && d.documents.size() <= 20));
     }
 
     function validPayment(id, d) {

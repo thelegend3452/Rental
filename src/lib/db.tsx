@@ -123,6 +123,7 @@ export function useDb() {
         updateLease: (id: string, l: Partial<Lease>) => report(updateDoc(ref(uid, 'leases', id), l)),
         markPaid: (p: WithoutId<Payment>) => report(setDoc(ref(uid, 'payments', `${p.leaseId}_${p.period}`), p)),
         undoPayment: (id: string) => report(deleteDoc(ref(uid, 'payments', id))),
+
         addExpense: (e: WithoutId<Expense>) => report(addDoc(col(uid, 'expenses'), e)),
         deleteExpense: (id: string) => report(deleteDoc(ref(uid, 'expenses', id))),
     }

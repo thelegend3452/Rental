@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDb, useExpenses, useLeases, usePayments, useProperties } from '../lib/db.tsx'
+import LeaseDocuments from "../components/LeaseDocuments.tsx";
 import { currentRent, fmtDate, fmtDuration, fmtPeriod, kr, leaseMilestones, outstanding, periodRows, toISO, yearlySummary } from '../lib/rent'
 import type { Lease } from '../lib/types'
 import { Button, Card, StatusBadge } from '../components/ui'
 import { AdjustRentForm, ExpenseForm, LeaseForm, PaymentForm, PropertyForm } from '../components/forms'
+
 
 type Dialog =
     | { kind: 'property' }
@@ -49,7 +51,7 @@ export default function PropertyPage() {
         if (lease) return alert('Avslutt leieforholdet først, så kan boligen slettes.')
         const history = pastLeases.length || payments.length || expenses.length
         const msg = history
-            ? `Slette ${property.name}? Tidligere leieforhold, betalinger og utgifter for boligen slettes også. Dette kan ikke angres.`
+            ? `Slette ${property.name}? Tidligere leieforhold, betalinger, utgifter og opplastede kontrakter for boligen slettes også. Dette kan ikke angres.`
             : `Slette ${property.name}?`
         if (!confirm(msg)) return
         db.deleteProperty(property.id, {
@@ -57,6 +59,7 @@ export default function PropertyPage() {
             payments: payments.map((p) => p.id),
             expenses: expenses.map((e) => e.id),
             files: leases.flatMap((l) => (l.documents ?? []).map((d) => d.path)),
+
         })
         navigate('/')
     }
@@ -143,6 +146,8 @@ export default function PropertyPage() {
                     <Button className="cursor-pointer" onClick={() => setDialog({ kind: 'lease' })}>+ Nytt leieforhold</Button>
                 </Card>
             )}
+
+            {lease && <LeaseDocuments lease={lease} />}
 
             {lease && (
                 <Card className="p-0">
@@ -239,7 +244,10 @@ export default function PropertyPage() {
                     <h2 className="mb-2 font-semibold">Tidligere leietakere</h2>
                     <ul className="text-sm text-muted">
                         {pastLeases.map((l) => (
-                            <li key={l.id}>{l.tenantName} · {fmtDate(l.startDate)} – {l.endDate ? fmtDate(l.endDate) : '?'}</li>
+                            <li key={l.id}>
+                                {l.tenantName} · {fmtDate(l.startDate)} – {l.endDate ? fmtDate(l.endDate) : '?'}
+                                <LeaseDocuments lease={l} compact />
+                            </li>
                         ))}
                     </ul>
                 </Card>
