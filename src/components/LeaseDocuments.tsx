@@ -34,7 +34,7 @@ export default function LeaseDocuments({ lease, compact = false }: { lease: Leas
         if (docs.length + list.length > 20) return setError('Maks 20 dokumenter per leieforhold.')
         setBusy(true)
         try {
-            for (const f of list) await db.addLeaseDocument(lease, f)
+            for (const f of list) await db.addLeaseDocument(lease.id, f)
         } catch (err) {
             setError(err instanceof Error ? `Opplasting feilet: ${err.message}` : 'Opplasting feilet.')
         } finally {

@@ -6,11 +6,13 @@ import { currentRent, fmtDate, fmtDuration, fmtPeriod, kr, leaseMilestones, outs
 import type { Lease, Payment } from '../lib/types'
 import { Button, Card, StatusBadge } from '../components/ui'
 import { AdjustRentForm, ExpenseForm, LeaseForm, PaymentForm, PropertyForm } from '../components/forms'
+import ImportContractButton from '../components/ImportPDF'
+import type {ImportPDF} from "../components/forms";
 
 
 type Dialog =
     | { kind: 'property' }
-    | { kind: 'lease'; lease?: Lease }
+    | { kind: 'lease'; lease?: Lease; imported?: ImportPDF }
     | { kind: 'adjust'; lease: Lease }
     | { kind: 'expense' }
     | { kind: 'payment'; lease: Lease; period: string; due: number; existing?: Payment }
@@ -141,9 +143,15 @@ export default function PropertyPage() {
                     </Card>
                 </div>
             ) : (
-                <Card className="flex items-center justify-between">
-                    <span className="text-muted">Ingen aktiv leietaker</span>
-                    <Button className="cursor-pointer" onClick={() => setDialog({ kind: 'lease' })}>+ Nytt leieforhold</Button>
+                <Card className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                        <div className="font-medium">Ingen aktiv leietaker</div>
+                        <p className="text-sm text-muted">Legg inn leieforholdet manuelt, eller last opp kontrakten fra Hybel så fylles det ut for deg.</p>
+                    </div>
+                    <div className="flex flex-wrap items-start gap-2">
+                        <ImportContractButton onImported={(imported) => setDialog({ kind: 'lease', imported })} />
+                        <Button onClick={() => setDialog({ kind: 'lease' })}>+ Nytt leieforhold</Button>
+                    </div>
                 </Card>
             )}
 
@@ -285,6 +293,7 @@ export default function PropertyPage() {
             {dialog?.kind === 'adjust' && <AdjustRentForm lease={dialog.lease} onClose={() => setDialog(null)} />}
             {dialog?.kind === 'expense' && <ExpenseForm propertyId={property.id} onClose={() => setDialog(null)} />}
             {dialog?.kind === 'payment' && <PaymentForm lease={dialog.lease} period={dialog.period} due={dialog.due} onClose={() => setDialog(null)} />}
+            {dialog?.kind === 'lease' && <LeaseForm propertyId={property.id} lease={dialog.lease} imported={dialog.imported} onClose={() => setDialog(null)} />}
         </div>
     )
 }

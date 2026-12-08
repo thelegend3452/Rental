@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useDb } from '../lib/db'
+import {FIELD_LABELS, type ContractFields} from "../lib/ContractImport.ts";
 import { toISO, toPeriod, addMonths, currentRent, kr } from '../lib/rent'
 import { EXPENSE_CATEGORIES, type ExpenseCategory, type Lease, type Property, type RentChange, type Payment } from '../lib/types'
 import { Button, Field, Modal, Select } from './ui'
@@ -51,20 +52,28 @@ export function PropertyForm({ property, onClose }: { property?: Property; onClo
     )
 }
 
+export interface ImportPDF {
+    fields: ContractFields
+    file: File
+}
 
-export function LeaseForm({ propertyId, lease, onClose }: { propertyId: string; lease?: Lease; onClose: () => void }) {
+
+export function LeaseForm({ propertyId, lease, imported, onClose }: { propertyId: string; lease?: Lease; imported?: ImportPDF; onClose: () => void }) {
     const db = useDb()
+    const c = imported?.fields ?? {}
     const [f, setF] = useState({
-        tenantName: lease?.tenantName ?? '',
-        tenantPhone: lease?.tenantPhone ?? '',
-        tenantEmail: lease?.tenantEmail ?? '',
-        startDate: lease?.startDate ?? toISO(new Date()),
-        endDate: lease?.endDate ?? '',
-        rent: String(lease?.rent ?? ''),
-        deposit: String(lease?.deposit ?? ''),
-        dueDay: String(lease?.dueDay ?? 1),
+        tenantName: lease?.tenantName ?? c.tenantName ?? '',
+        tenantPhone: lease?.tenantPhone ?? c.tenantPhone ?? '',
+        tenantEmail: lease?.tenantEmail ?? c.tenantEmail ?? '',
+        startDate: lease?.startDate ?? c.startDate ?? toISO(new Date()),
+        endDate: lease?.endDate ?? c.endDate ?? '',
+        rent: String(lease?.rent ?? c.rent ?? ''),
+        deposit: String(lease?.deposit ?? c.deposit ?? ''),
+        dueDay: String(lease?.dueDay ?? c.dueDay ?? 1),
         notes: lease?.notes ?? '',
     })
+    const found = (Object.keys(FIELD_LABELS) as (keyof ContractFields)[]).filter((k) => c[k] !== undefined)
+    const missing = (Object.keys(FIELD_LABELS) as (keyof ContractFields)[]).filter((k) => c[k] === undefined && k !== 'endDate')
     const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
 
     const { busy, error, submit } = useSubmit(() => {
@@ -75,13 +84,25 @@ export function LeaseForm({ propertyId, lease, onClose }: { propertyId: string; 
             deposit: num(f.deposit),
             dueDay: Math.min(28, Math.max(1, num(f.dueDay))),
         }
-        if (lease) db.updateLease(lease.id, data)
-        else db.addLease({ ...data, propertyId, rentChanges: [], active: true })
+        if (lease) { db.updateLease(lease.id, data) }
+        else {
+            const id = db.addLease({...data, propertyId, rentChanges: [], active: true})
+            if (imported) db.addLeaseDocument(id, imported.file).catch((err) => alert(`Leieforholdet er lagret, men kontrakten ble ikke lastet opp: ${err.message}`))
+        }
     }, onClose)
 
     return (
-        <Modal title={lease ? 'Rediger leieforhold' : 'Nytt leieforhold'} onClose={onClose}>
+        <Modal title={lease ? 'Rediger leieforhold' : imported ? 'Nytt leieforhold fra kontrakt' : 'Nytt leieforhold'} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
+                {imported && (
+                    <div className="rounded-xl bg-sky-100 p-3 text-sm text-brand">
+                        <div className="font-medium">
+                            Fylt ut fra {imported.file.name}: fant {found.length} av {found.length + missing.length} felt.
+                        </div>
+                        {missing.length > 0 && <div className="mt-0.5">Fyll inn selv: {missing.map((k) => FIELD_LABELS[k]).join(', ')}.</div>}
+                        <div className="mt-0.5 text-xs">Sjekk alt før du lagrer. Kontrakten legges ved leieforholdet automatisk.</div>
+                    </div>
+                )}
                 <Field label="Leietaker" value={f.tenantName} onChange={set('tenantName')} required />
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Telefon" type="tel" value={f.tenantPhone} onChange={set('tenantPhone')} />
@@ -140,12 +161,12 @@ export function AdjustRentForm({ lease, onClose }: { lease: Lease; onClose: () =
 
 
 export function PaymentForm({
-                                lease,
-                                period,
-                                due,
-                                existing,
-                                onClose,
-                            }: {
+    lease,
+    period,
+    due,
+    existing,
+    onClose,
+    }: {
     lease: Lease
     period: string
     due: number

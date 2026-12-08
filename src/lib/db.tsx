@@ -94,9 +94,9 @@ export function useDb() {
             batch.delete(ref(uid, 'properties', id))
             report(batch.commit())
         },
-        addLeaseDocument: async (lease: Lease, file: File) => {
+        addLeaseDocument: async (leaseId: string, file: File) => {
             const safe = file.name.replace(/[^\w.\-]+/g, '_').slice(-80)
-            const path = `users/${uid}/leases/${lease.id}/${Date.now()}_${safe}`
+            const path = `users/${uid}/leases/${leaseId}/${Date.now()}_${safe}`
             await uploadBytes(storageRef(storage, path), file, { contentType: file.type })
             const entry: LeaseDocument = {
                 path,
@@ -105,7 +105,7 @@ export function useDb() {
                 contentType: file.type || 'application/octet-stream',
                 uploadedAt: new Date().toISOString().slice(0, 10),
             }
-            await updateDoc(ref(uid, 'leases', lease.id), { documents: arrayUnion(entry) })
+            await updateDoc(ref(uid, 'leases', leaseId), { documents: arrayUnion(entry) })
         },
         removeLeaseDocument: async (lease: Lease, d: LeaseDocument) => {
             await deleteObject(storageRef(storage, d.path)).catch(() => {})
@@ -119,11 +119,13 @@ export function useDb() {
             else window.location.href = url
         },
 
-        addLease: (l: WithoutId<Lease>) => report(addDoc(col(uid, 'leases'), l)),
+        addLease: (l: WithoutId<Lease>) => { const newRef = doc(col(uid, 'leases'))
+            report(setDoc(newRef, l))
+            return newRef.id
+        },
         updateLease: (id: string, l: Partial<Lease>) => report(updateDoc(ref(uid, 'leases', id), l)),
         markPaid: (p: WithoutId<Payment>) => report(setDoc(ref(uid, 'payments', `${p.leaseId}_${p.period}`), p)),
         undoPayment: (id: string) => report(deleteDoc(ref(uid, 'payments', id))),
-
         addExpense: (e: WithoutId<Expense>) => report(addDoc(col(uid, 'expenses'), e)),
         deleteExpense: (id: string) => report(deleteDoc(ref(uid, 'expenses', id))),
     }
