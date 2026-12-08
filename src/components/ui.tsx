@@ -3,11 +3,17 @@ import type { PayStatus } from '../lib/rent'
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
     return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 sm:items-center" onClick={onClose}>
-            <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-xl shadow-brand/10" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-4" onClick={onClose}>
+            <div
+                className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl shadow-brand/10 sm:rounded-2xl sm:p-6"
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div className="mx-auto -mt-2 mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
                 <div className="mb-4 flex items-center justify-between">
                     <h2 className="text-lg font-semibold">{title}</h2>
-                    <button onClick={onClose} className="text-2xl leading-none text-faint hover:text-ink">×</button>
+                    <button onClick={onClose} aria-label="Lukk" className="-mr-2 p-2 text-2xl leading-none text-faint hover:text-ink">
+                        ×
+                    </button>
                 </div>
                 {children}
             </div>
@@ -52,16 +58,17 @@ export function Button({
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-    const bg = /\bbg-/.test(className) ? '' : 'bg-surface'
-    return <div className={`rounded-2xl border border-line p-5 shadow-sm shadow-brand/5 ${bg} ${className}`}>{children}</div>
+    const bg = /(^|\s)bg-/.test(className) ? '' : 'bg-surface'
+    const pad = /(^|\s)p-\d/.test(className) ? '' : 'p-4 sm:p-5'
+    return <div className={`rounded-2xl border border-line shadow-sm shadow-brand/5 ${bg} ${pad} ${className}`}>{children}</div>
 }
 
 export function Stat({
-                         label,
-                         value,
-                         tone,
-                         highlight,
-                     }: {
+     label,
+     value,
+     tone,
+     highlight,
+     }: {
     label: string
     value: string
     tone?: 'good' | 'bad'
@@ -69,9 +76,9 @@ export function Stat({
 }) {
     const color = tone === 'good' ? 'text-emerald-700' : tone === 'bad' ? 'text-red-600' : 'text-ink'
     return (
-        <Card className={highlight ? 'border-accent-strong bg-accent' : ''}>
+        <Card className={highlight ? 'col-span-2 border-accent-strong bg-accent lg:col-span-1' : ''}>
             <div className={`text-sm ${highlight ? 'text-ink/70' : 'text-muted'}`}>{label}</div>
-            <div className={`mt-1 text-2xl font-semibold tabular-nums ${color}`}>{value}</div>
+            <div className={`mt-1 text-xl font-semibold tabular-nums sm:text-2xl ${color}`}>{value}</div>
         </Card>
     )
 }

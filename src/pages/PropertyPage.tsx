@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDb, useExpenses, useLeases, usePayments, useProperties } from '../lib/db.tsx'
 import LeaseDocuments from "../components/LeaseDocuments.tsx";
 import { currentRent, fmtDate, fmtDuration, fmtPeriod, kr, leaseMilestones, outstanding, periodRows, toISO, yearlySummary } from '../lib/rent'
-import type { Lease } from '../lib/types'
+import type { Lease, Payment } from '../lib/types'
 import { Button, Card, StatusBadge } from '../components/ui'
 import { AdjustRentForm, ExpenseForm, LeaseForm, PaymentForm, PropertyForm } from '../components/forms'
 
@@ -13,7 +13,7 @@ type Dialog =
     | { kind: 'lease'; lease?: Lease }
     | { kind: 'adjust'; lease: Lease }
     | { kind: 'expense' }
-    | { kind: 'payment'; lease: Lease; period: string; due: number }
+    | { kind: 'payment'; lease: Lease; period: string; due: number; existing?: Payment }
     | null
 
 export default function PropertyPage() {
@@ -68,7 +68,7 @@ export default function PropertyPage() {
         <div className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <Link to="/" className="text-sm text-muted hover:text-ink">← Alle boliger</Link>
+                    <Link to="/" className="text-xl text-muted hover:text-ink">⬅︎ Alle boliger</Link>
                     <h1 className="text-2xl font-semibold">{property.name}</h1>
                     <p className="text-muted">
                         {property.address}
@@ -84,7 +84,7 @@ export default function PropertyPage() {
             {lease && ms ? (
                 <div className="grid gap-3 lg:grid-cols-2">
                     <Card>
-                        <div className="mb-3 flex items-center justify-between">
+                        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h2 className="font-semibold">Leieforhold</h2>
                             <div className="flex gap-1">
                                 <Button className="cursor-pointer" variant="ghost" onClick={() => setDialog({ kind: 'adjust', lease })}>Juster leie</Button>
@@ -151,36 +151,58 @@ export default function PropertyPage() {
 
             {lease && (
                 <Card className="p-0">
-                    <div className="flex items-center justify-between p-5 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-3 sm:p-5 sm:pb-3">
                         <h2 className="font-semibold">Betalinger</h2>
                         {outstanding(rows) > 0 && <span className="text-sm font-medium text-red-600">Utestående {kr(outstanding(rows))}</span>}
                     </div>
-                    <table className="w-full text-sm">
-                        <tbody>
+                    <ul className="text-sm">
                         {(showAll ? rows : rows.slice(0, 12)).map((r) => (
-                            <tr key={r.period} className="border-t border-line">
-                                <td className="py-2.5 pl-5 capitalize">{fmtPeriod(r.period)}</td>
-                                <td className="tabular-nums">
-                                    {r.status === 'partial' ? `${kr(r.paid)} av ${kr(r.due)}` : kr(r.due)}
-                                    {r.payment && <div className="text-xs text-faint">betalt {fmtDate(r.payment.paidDate)}</div>}
-                                </td>
-                                <td><StatusBadge status={r.status} /></td>
-                                <td className="pr-5 text-right whitespace-nowrap">
+                            <li key={r.period} className="flex items-center gap-3 border-t border-line px-4 py-3 sm:px-5">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <span className="font-medium capitalize">{fmtPeriod(r.period)}</span>
+                                        <StatusBadge status={r.status} />
+                                    </div>
+                                    <div className="mt-0.5 text-muted tabular-nums">
+                                        {r.status === 'partial' ? (
+                                            <>
+                                                {kr(r.paid)} av {kr(r.due)} · <span className="font-medium text-amber-700">rest {kr(r.due - r.paid)}</span>
+                                            </>
+                                        ) : (
+                                            kr(r.due)
+                                        )}
+                                        {r.payment && <span className="text-faint"> · sist betalt {fmtDate(r.payment.paidDate)}</span>}
+                                    </div>
+                                    {r.payment?.installments && r.payment.installments.length > 1 && (
+                                        <div className="mt-0.5 text-xs text-faint tabular-nums">
+                                            {r.payment.installments.map((i) => `${kr(i.amount)} (${fmtDate(i.date)})`).join(' + ')}
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="flex shrink-0 gap-1">
+                                    {r.status === 'partial' && (
+                                        <Button onClick={() => setDialog({ kind: 'payment', lease, period: r.period, due: r.due, existing: r.payment })}>
+                                            <span className="sm:hidden">+ Beløp</span>
+                                            <span className="hidden sm:inline">+ Ny innbetaling</span>
+                                        </Button>
+                                    )}
                                     {r.payment ? (
-                                        <Button variant="ghost" onClick={() => db.undoPayment(r.payment!.id)}>Angre</Button>
+                                        <Button variant="ghost" onClick={() => confirm('Fjerne alle innbetalinger for denne måneden?') && db.undoPayment(r.payment!.id)}>Angre</Button>
                                     ) : (
                                         <>
-                                            <Button variant="ghost" className="mr-1 hidden sm:inline" onClick={() => setDialog({ kind: 'payment', lease, period: r.period, due: r.due })}>Annet beløp</Button>
-                                            <Button onClick={() => db.markPaid({ leaseId: lease.id, propertyId: lease.propertyId, period: r.period, amountDue: r.due, amountPaid: r.due, paidDate: toISO(today) })}>
+                                            <Button variant="ghost" onClick={() => setDialog({ kind: 'payment', lease, period: r.period, due: r.due })} aria-label="Registrer annet beløp">
+                                                <span className="sm:hidden">Beløp</span>
+                                                <span className="hidden sm:inline">Annet beløp</span>
+                                            </Button>
+                                            <Button onClick={() => db.markPaid({ leaseId: lease.id, propertyId: lease.propertyId, period: r.period, amountDue: r.due, amountPaid: r.due, paidDate: toISO(today), installments: [{ amount: r.due, date: toISO(today) }] })}>
                                                 Betalt
                                             </Button>
                                         </>
                                     )}
-                                </td>
-                            </tr>
+                                </div>
+                            </li>
                         ))}
-                        </tbody>
-                    </table>
+                    </ul>
                     {rows.length > 12 && (
                         <button className="w-full border-t border-line py-3 text-sm text-muted hover:text-ink" onClick={() => setShowAll(!showAll)}>
                             {showAll ? 'Vis færre' : `Vis alle ${rows.length} måneder`}
@@ -242,14 +264,19 @@ export default function PropertyPage() {
             {pastLeases.length > 0 && (
                 <Card>
                     <h2 className="mb-2 font-semibold">Tidligere leietakere</h2>
-                    <ul className="text-sm text-muted">
-                        {pastLeases.map((l) => (
-                            <li key={l.id}>
-                                {l.tenantName} · {fmtDate(l.startDate)} – {l.endDate ? fmtDate(l.endDate) : '?'}
-                                <LeaseDocuments lease={l} compact />
-                            </li>
-                        ))}
-                    </ul>
+                    {pastLeases.length > 0 && (
+                        <Card>
+                            <h2 className="mb-2 font-semibold">Tidligere leietakere</h2>
+                            <ul className="text-sm text-muted">
+                                {pastLeases.map((l) => (
+                                    <li key={l.id}>
+                                        {l.tenantName} · {fmtDate(l.startDate)} – {l.endDate ? fmtDate(l.endDate) : '?'}
+                                        <LeaseDocuments lease={l} compact />
+                                    </li>
+                                ))}
+                            </ul>
+                        </Card>
+                    )}
                 </Card>
             )}
 

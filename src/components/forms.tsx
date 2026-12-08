@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useDb } from '../lib/db'
-import { toISO, toPeriod, addMonths, currentRent } from '../lib/rent'
-import { EXPENSE_CATEGORIES, type ExpenseCategory, type Lease, type Property, type RentChange } from '../lib/types'
+import { toISO, toPeriod, addMonths, currentRent, kr } from '../lib/rent'
+import { EXPENSE_CATEGORIES, type ExpenseCategory, type Lease, type Property, type RentChange, type Payment } from '../lib/types'
 import { Button, Field, Modal, Select } from './ui'
 
 const num = (v: string) => Number(v.replace(/\s/g, '').replace(',', '.')) || 0
@@ -19,7 +19,7 @@ function Actions({ busy, error, onClose, label = 'Lagre' }: { busy: boolean; err
     return (
         <>
             {error && <p className="text-sm text-red-600">{error}</p>}
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="sticky -bottom-5 -mx-5 flex justify-end gap-2 border-t border-line bg-surface px-5 py-3 sm:static sm:mx-0 sm:border-0 sm:px-0 sm:pb-0 sm:pt-2">
                 <Button type="button" variant="ghost" onClick={onClose}>Avbryt</Button>
                 <Button disabled={busy}>{busy ? 'Lagrer…' : label}</Button>
             </div>
@@ -83,7 +83,7 @@ export function LeaseForm({ propertyId, lease, onClose }: { propertyId: string; 
         <Modal title={lease ? 'Rediger leieforhold' : 'Nytt leieforhold'} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
                 <Field label="Leietaker" value={f.tenantName} onChange={set('tenantName')} required />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Telefon" type="tel" value={f.tenantPhone} onChange={set('tenantPhone')} />
                     <Field label="E-post" type="email" value={f.tenantEmail} onChange={set('tenantEmail')} />
                     <Field label="Startdato" type="date" value={f.startDate} onChange={set('startDate')} required />
@@ -139,20 +139,51 @@ export function AdjustRentForm({ lease, onClose }: { lease: Lease; onClose: () =
 }
 
 
-export function PaymentForm({ lease, period, due, onClose }: { lease: Lease; period: string; due: number; onClose: () => void }) {
+export function PaymentForm({
+                                lease,
+                                period,
+                                due,
+                                existing,
+                                onClose,
+                            }: {
+    lease: Lease
+    period: string
+    due: number
+    existing?: Payment
+    onClose: () => void
+}) {
     const db = useDb()
-    const [amount, setAmount] = useState(String(due))
+    const alreadyPaid = existing?.amountPaid ?? 0
+    const remaining = Math.max(0, due - alreadyPaid)
+    const [amount, setAmount] = useState(String(remaining))
     const [paidDate, setPaidDate] = useState(toISO(new Date()))
 
+    const earlier = existing ? (existing.installments ?? [{ amount: existing.amountPaid, date: existing.paidDate }]) : []
+
     const { busy, error, submit } = useSubmit(() => {
-        db.markPaid({ leaseId: lease.id, propertyId: lease.propertyId, period, amountDue: due, amountPaid: num(amount), paidDate })
+        const installments = [...earlier, { amount: num(amount), date: paidDate }]
+        db.markPaid({
+            leaseId: lease.id,
+            propertyId: lease.propertyId,
+            period,
+            amountDue: due,
+            amountPaid: installments.reduce((s, i) => s + i.amount, 0),
+            paidDate,
+            installments,
+        })
     }, onClose)
 
     return (
-        <Modal title="Registrer betaling" onClose={onClose}>
+        <Modal title={existing ? 'Registrer ny innbetaling' : 'Registrer betaling'} onClose={onClose}>
             <form onSubmit={submit} className="space-y-3">
+                {existing && (
+                    <div className="rounded-xl bg-sky-100 p-3 text-sm text-brand">
+                        <div>Allerede betalt: {kr(alreadyPaid)} av {kr(due)}</div>
+                        <div className="font-medium">Gjenstår: {kr(remaining)}</div>
+                    </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
-                    <Field label="Beløp betalt (kr)" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
+                    <Field label={existing ? 'Nytt beløp (kr)' : 'Beløp betalt (kr)'} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} required />
                     <Field label="Betalt dato" type="date" value={paidDate} onChange={(e) => setPaidDate(e.target.value)} required />
                 </div>
                 <Actions busy={busy} error={error} onClose={onClose} />

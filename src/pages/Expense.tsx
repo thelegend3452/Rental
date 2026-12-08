@@ -58,7 +58,7 @@ export default function Expenses() {
                                     </div>
                                 </div>
                                 <span className="tabular-nums">{kr(e.amount)}</span>
-                                <button className="text-faint hover:text-red-600 cursor-pointer" onClick={() => confirm('Slette utgiften?') && db.deleteExpense(e.id)}>
+                                <button className="-mr-2 p-2 text-lg leading-none text-faint hover:text-red-600" aria-label="Slett utgift" onClick={() => confirm('Slette utgiften?') && db.deleteExpense(e.id)}>
                                     ×
                                 </button>
                             </li>

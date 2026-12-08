@@ -66,12 +66,12 @@ export default function LeaseDocuments({ lease, compact = false }: { lease: Leas
 
     return (
         <Card className="p-0">
-            <div className="flex items-center justify-between p-5 pb-3">
+            <div className="flex items-start justify-between gap-3 p-5 pb-3">
                 <div>
                     <h2 className="font-semibold">Kontrakt og dokumenter</h2>
                     <p className="text-xs text-faint">PDF eller bilde, maks {MAX_MB} MB. Kun synlig for deg.</p>
                 </div>
-                <Button variant="ghost" disabled={busy} onClick={() => input.current?.click()}>
+                <Button variant="ghost" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => input.current?.click()}>
                     {busy ? 'Laster opp…' : '+ Last opp'}
                 </Button>
                 <input ref={input} type="file" accept={ACCEPT} multiple hidden onChange={(e) => upload(e.target.files)} />

@@ -37,6 +37,8 @@ export interface Payment {
     amountDue: number
     amountPaid: number
     paidDate: string
+    installments?: {amount: number; date: string}[]
+
 }
 
 export type ExpenseCategory =

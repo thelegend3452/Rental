@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import { useAuth } from '../auth/AuthProvider'
 import { useProperties } from '../lib/db'
+
 
 const icons = {
     house: 'M3 11 12 4l9 7M5 9.5V20h14V9.5M10 20v-5h4v5M16 6.5V4h2v4',
@@ -34,7 +35,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     const sorted = [...properties].sort((a, b) => a.name.localeCompare(b.name, 'nb'))
 
     return (
-        <div className="sidebar-bg flex h-full flex-col px-3 py-5 text-white">
+        <div className="sidebar-bg flex h-full flex-col px-3 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
             <Link to="/" onClick={onNavigate} className="mb-8 flex items-center gap-2 px-3 text-lg font-semibold">
                 <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-ink">U</span>
                 Utleie
@@ -77,18 +78,24 @@ export default function Layout({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false)
     const location = useLocation()
     const close = () => setOpen(false)
+    useEffect(() => {
+        document.body.style.overflow = open ? 'hidden' : ''
+        return () => {
+            document.body.style.overflow = ''
+        }
+    }, [open])
 
     return (
         <div className="app-bg min-h-screen text-ink lg:flex">
             <aside className="hidden lg:fixed lg:inset-y-0 lg:block lg:w-64">
                 <Sidebar onNavigate={close} />
             </aside>
-            <header className="sticky top-0 z-30 flex items-center justify-between bg-brand px-4 py-3 text-white lg:hidden">
+            <header className="sticky top-0 z-30 flex items-center justify-between bg-brand px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white lg:hidden">
                 <Link to="/" className="flex items-center gap-2 font-semibold">
                     <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-sm text-ink">U</span>
                     Utleie
                 </Link>
-                <button onClick={() => setOpen(true)} aria-label="Meny" className="rounded-lg p-1.5 hover:bg-white/10">
+                <button onClick={() => setOpen(true)} aria-label="Meny" className="-mr-1.5 rounded-lg p-2 hover:bg-white/10">
                     <Icon d={icons.menu} />
                 </button>
             </header>
@@ -101,7 +108,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                 </div>
             )}
 
-            <main key={location.pathname} className="flex-1 px-4 py-6 lg:ml-64 lg:px-10 lg:py-8">
+            <main key={location.pathname} className="flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-6 lg:ml-64 lg:px-10 lg:py-8">
                 <div className="mx-auto max-w-5xl">{children}</div>
             </main>
         </div>

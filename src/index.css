@@ -39,3 +39,13 @@ body {
   background-position: bottom center;
   background-size: 100% auto;
 }
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+button, select, [role="button"] { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+
+@media (max-width: 1023px) {
+  .app-bg { background-attachment: scroll; }
+}

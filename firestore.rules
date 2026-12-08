@@ -43,14 +43,15 @@ service cloud.firestore {
     }
 
     function validPayment(id, d) {
-      return d.keys().hasOnly(['leaseId', 'propertyId', 'period', 'amountDue', 'amountPaid', 'paidDate'])
+      return d.keys().hasOnly(['leaseId', 'propertyId', 'period', 'amountDue', 'amountPaid', 'paidDate', 'installments'])
         && id == d.leaseId + '_' + d.period
         && nonEmpty(d.leaseId, 100)
         && nonEmpty(d.propertyId, 100)
         && isPeriod(d.period)
         && money(d.amountDue)
         && money(d.amountPaid)
-        && isDate(d.paidDate);
+        && isDate(d.paidDate)
+        && (!('installments' in d) || (d.installments is list && d.installments.size() <= 24));
     }
 
     function validExpense(d) {
