@@ -13,7 +13,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 export function renderEmail(notices: Notice[], appUrl: string, intro?: string) {
     const subject =
-        notices.length === 1 ? notices[0].title : `${notices.length} varsler fra Utleie`
+        notices.length === 1 ? notices[0].title : `${notices.length} varsler fra Nøklo`
 
     const items = notices
         .map(
@@ -27,19 +27,19 @@ export function renderEmail(notices: Notice[], appUrl: string, intro?: string) {
         .join('')
 
     const html = `<!doctype html><html><body style="margin:0;background:#dcefff;font-family:-apple-system,Segoe UI,Roboto,sans-serif">
-  <table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
-    <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#f2f9ff;border:1px solid #bfdcf5;border-radius:16px;overflow:hidden">
-      <tr><td style="background:#1d6fb0;padding:16px 18px;color:#fff;font-weight:600;font-size:18px">
-        <span style="display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;background:#ffd43b;color:#0b2a45;border-radius:8px;margin-right:8px">U</span>Utleie
-      </td></tr>
-      ${intro ? `<tr><td style="padding:14px 18px;color:#4a6f8f">${esc(intro)}</td></tr>` : ''}
-      ${items || `<tr><td style="padding:14px 18px;color:#4a6f8f">Ingen varsler akkurat nå.</td></tr>`}
-      <tr><td style="padding:16px 18px;border-top:1px solid #d6e9fa">
-        <a href="${appUrl}" style="display:inline-block;background:#ffd43b;color:#0b2a45;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:600">Åpne Utleie</a>
-      </td></tr>
-    </table>
-    <p style="color:#8aaac4;font-size:12px;margin-top:12px">Du får denne e-posten fordi varsler er slått på under Innstillinger i Utleie.</p>
-  </td></tr></table></body></html>`
+      <table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
+        <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#f2f9ff;border:1px solid #bfdcf5;border-radius:16px;overflow:hidden">
+          <tr><td style="background:#1d6fb0;padding:16px 18px;color:#fff;font-weight:600;font-size:18px">
+            <img src="${appUrl}/apple-touch-icon.png" width="28" height="28" alt="" style="vertical-align:middle;border-radius:8px;margin-right:8px">Nøklo
+          </td></tr>
+          ${intro ? `<tr><td style="padding:14px 18px;color:#4a6f8f">${esc(intro)}</td></tr>` : ''}
+          ${items || `<tr><td style="padding:14px 18px;color:#4a6f8f">Ingen varsler akkurat nå.</td></tr>`}
+          <tr><td style="padding:16px 18px;border-top:1px solid #d6e9fa">
+            <a href="${appUrl}" style="display:inline-block;background:#ffd43b;color:#0b2a45;padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:600">Åpne Nøklo</a>
+          </td></tr>
+        </table>
+        <p style="color:#8aaac4;font-size:12px;margin-top:12px">Du får denne e-posten fordi varsler er slått på under Innstillinger i Nøklo.</p>
+      </td></tr></table></body></html>`
 
     const text = [
         intro ?? '',

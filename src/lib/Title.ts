@@ -2,6 +2,6 @@ import {useEffect} from "react";
 
 export function Title(title?: string) {
     useEffect(() => {
-        document.title =  title ? `${title} · Utleie` : 'Utleie'
+        document.title = title ? `${title} · Nøklo` : 'Nøklo'
     }, [title])
 }

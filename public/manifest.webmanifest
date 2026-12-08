@@ -1,6 +1,6 @@
 {
-  "name": "Utleie",
-  "short_name": "Utleie",
+  "name": "Nøklo",
+  "short_name": "Nøklo",
   "description": "Oversikt over utleieboliger, husleie og utgifter",
   "lang": "no",
   "start_url": "/",

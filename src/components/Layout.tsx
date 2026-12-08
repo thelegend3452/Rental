@@ -4,6 +4,7 @@ import { signOut } from 'firebase/auth'
 import { auth } from '../lib/firebase'
 import { useAuth } from '../auth/AuthProvider'
 import { useProperties } from '../lib/db'
+import { LogoMark } from './Logo'
 
 
 const icons = {
@@ -37,8 +38,8 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
     return (
         <div className="sidebar-bg flex h-full flex-col px-3 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white">
             <Link to="/" onClick={onNavigate} className="mb-8 flex items-center gap-2 px-3 text-lg font-semibold">
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-accent text-ink">U</span>
-                Utleie
+                <LogoMark size={32} />
+                Nøklo
             </Link>
 
             <nav className="flex-1 space-y-1 overflow-y-auto">
@@ -92,8 +93,8 @@ export default function Layout({ children }: { children: ReactNode }) {
             </aside>
             <header className="sticky top-0 z-30 flex items-center justify-between bg-brand px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 text-white lg:hidden">
                 <Link to="/" className="flex items-center gap-2 font-semibold">
-                    <span className="grid h-7 w-7 place-items-center rounded-lg bg-accent text-sm text-ink">U</span>
-                    Utleie
+                    <LogoMark size={32} />
+                    Nøklo
                 </Link>
                 <button onClick={() => setOpen(true)} aria-label="Meny" className="-mr-1.5 rounded-lg p-2 hover:bg-white/10">
                     <Icon d={icons.menu} />

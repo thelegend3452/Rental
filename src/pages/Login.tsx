@@ -6,6 +6,7 @@ import {
     signInWithPopup,
 } from 'firebase/auth'
 import { auth, googleProvider } from '../lib/firebase'
+import {LogoMark} from "../components/Logo.tsx";
 import { Button, Card, Field } from '../components/ui'
 import {Title} from "../lib/Title.ts";
 type Mode = 'login' | 'signup' | 'reset'
@@ -61,7 +62,7 @@ export default function Login() {
         )
     }
 
-    const title = mode === 'reset' ? 'Glemt passord' : 'Utleie'
+    const title = mode === 'reset' ? 'Glemt passord' : 'Nøklo'
     const subtitle =
         mode === 'reset' ? 'Skriv inn e-posten din, så sender vi deg en lenke.' : 'Oversikt over boliger, husleie og utgifter'
 
@@ -69,7 +70,7 @@ export default function Login() {
         <div className="flex min-h-screen items-center justify-center bg-[url(/login-bg.svg)] bg-cover bg-bottom p-4">
             <Card className="w-full max-w-sm space-y-4 bg-surface/85 shadow-xl backdrop-blur-md">
                 <div>
-                    <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-accent text-lg font-bold text-ink">U</div>
+                    <div className="mb-3"><LogoMark size={44} /></div>
                     <h1 className="text-2xl font-semibold">{title}</h1>
                     <p className="text-sm text-muted">{subtitle}</p>
                 </div>
