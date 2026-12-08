@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom'
 import { useDb, useExpenses, useProperties } from '../lib/db'
 import { fmtDate, kr } from '../lib/rent'
 import { Card, Stat } from '../components/ui'
+import {Title} from "../lib/Title.ts";
 
 export default function Expenses() {
+    Title('Utgifter')
     const db = useDb()
     const { data: expenses, loading } = useExpenses()
     const { data: properties } = useProperties()

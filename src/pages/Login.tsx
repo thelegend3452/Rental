@@ -7,12 +7,13 @@ import {
 } from 'firebase/auth'
 import { auth, googleProvider } from '../lib/firebase'
 import { Button, Card, Field } from '../components/ui'
-
+import {Title} from "../lib/Title.ts";
 type Mode = 'login' | 'signup' | 'reset'
 
 auth.languageCode = 'no'
 
 export default function Login() {
+    Title('Logg inn')
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [mode, setMode] = useState<Mode>('login')

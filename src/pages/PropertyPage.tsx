@@ -8,6 +8,7 @@ import { Button, Card, StatusBadge } from '../components/ui'
 import { AdjustRentForm, ExpenseForm, LeaseForm, PaymentForm, PropertyForm } from '../components/forms'
 import ImportContractButton from '../components/ImportPDF'
 import type {ImportPDF} from "../components/forms";
+import {Title} from "../lib/Title.ts";
 
 
 type Dialog =
@@ -19,6 +20,7 @@ type Dialog =
     | null
 
 export default function PropertyPage() {
+    Title('Boliger')
     const { id } = useParams()
     const navigate = useNavigate()
     const db = useDb()
@@ -70,7 +72,6 @@ export default function PropertyPage() {
         <div className="space-y-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <Link to="/" className="text-xl text-muted hover:text-ink">⬅︎ Alle boliger</Link>
                     <h1 className="text-2xl font-semibold">{property.name}</h1>
                     <p className="text-muted">
                         {property.address}

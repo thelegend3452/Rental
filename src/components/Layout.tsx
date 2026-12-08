@@ -46,7 +46,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                     <Icon d={icons.dashboard} /> Oversikt
                 </NavLink>
 
-                <div className="pt-4 pb-1 px-3 text-base font-semibold w-fit border-b-2 border-yellow-400 pr-6 tracking-wide text-white/50 uppercase">Boliger</div>
+                <div className="w-32 border-b-2 border-yellow-400 px-3 pt-4 pb-1 text-base font-semibold tracking-wide text-white/50 uppercase">Boliger</div>
                 {sorted.length === 0 && <p className="px-3 text-sm text-white/50">Ingen ennå</p>}
                 {sorted.map((p) => (
                     <NavLink key={p.id} to={`/bolig/${p.id}`} className={linkClass} onClick={onNavigate}>
@@ -55,7 +55,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
                     </NavLink>
                 ))}
 
-                <div className="pt-4 pb-1 px-3 text-base font-semibold tracking-wide w-fit border-b-2 border-yellow-400 pr-6  text-white/50 uppercase">Økonomi</div>
+                <div className="w-32 border-b-2 border-yellow-400 px-3 pt-4 pb-1 text-base font-semibold tracking-wide text-white/50 uppercase">Økonomi</div>
                 <NavLink to="/utgifter" className={linkClass} onClick={onNavigate}>
                     <Icon d={icons.receipt} /> Utgifter
                 </NavLink>

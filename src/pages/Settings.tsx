@@ -15,8 +15,10 @@ import { Button, Card, Field } from '../components/ui'
 import {deleteObject, ref as storageRef} from "firebase/storage";
 import { toISO } from '../lib/rent'
 import NotificationSettings from '../components/NotificationSettings'
+import {Title} from "../lib/Title.ts";
 
 export default function Settings() {
+    Title('Innstillinger')
     const { user } = useAuth()
     const { data: properties } = useProperties()
     const { data: leases } = useLeases()
@@ -58,7 +60,7 @@ export default function Settings() {
             <Card>
                 <h2 className="mb-1 font-semibold">Eksporter data</h2>
                 <p className="mb-3 text-sm text-muted">
-                    Last ned alle boliger, leieforhold, betalinger og utgifter som én JSON-fil. Greit å ha som backup.
+                    Last ned alle boliger, leieforhold, betalinger og utgifter som én JSON-fil.
                 </p>
                 <Button className="cursor-pointer" variant="ghost" onClick={exportData}>Last ned (.json)</Button>
             </Card>

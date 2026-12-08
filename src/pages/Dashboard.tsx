@@ -4,8 +4,10 @@ import { useExpenses, useLeases, usePayments, useProperties } from '../lib/db.ts
 import { currentRent, fmtDate, fmtDuration, kr, leaseMilestones, outstanding, periodRows, toPeriod } from '../lib/rent'
 import { Button, Card, Stat, StatusBadge } from '../components/ui'
 import { PropertyForm } from '../components/forms'
+import {Title} from "../lib/Title.ts";
 
 export default function Dashboard() {
+    Title('Oversikt')
     const { data: properties, loading } = useProperties()
     const { data: leases } = useLeases()
     const { data: payments } = usePayments()

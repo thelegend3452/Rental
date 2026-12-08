@@ -73,7 +73,7 @@ export default function NotificationSettings() {
                 <h2 className="font-semibold">E-postvarsler</h2>
                 {saved && <span className="text-xs text-emerald-700">Lagret</span>}
             </div>
-            <p className="mb-4 text-sm text-muted">Én samlet e-post om morgenen når det er noe du bør vite om. Ingenting sendes de dagene det ikke skjer noe.</p>
+            <p className="mb-4 text-sm text-muted">En samlet e-post om morgenen når det er noe du bør vite om. Ingenting sendes de dagene det ikke skjer noe.</p>
 
             <div className="space-y-4">
                 <Toggle checked={s.enabled} onChange={(enabled) => update({ enabled })} label="Send meg e-postvarsler" />
