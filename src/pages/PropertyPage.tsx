@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import {Link, useNavigate, useParams } from 'react-router-dom'
 import { useDb, useExpenses, useLeases, usePayments, useProperties } from '../lib/db.tsx'
 import LeaseDocuments from "../components/LeaseDocuments.tsx";
+import { KpiForm } from '../components/kpiForm';
 import { currentRent, fmtDate, fmtDuration, fmtPeriod, kr, leaseMilestones, outstanding, periodRows, toISO, yearlySummary } from '../lib/rent'
 import type { Lease, Payment } from '../lib/types'
 import { Button, Card, StatusBadge } from '../components/ui'
@@ -11,10 +12,12 @@ import type {ImportPDF} from "../components/forms";
 import {Title} from "../lib/Title.ts";
 
 
+
 type Dialog =
     | { kind: 'property' }
     | { kind: 'lease'; lease?: Lease; imported?: ImportPDF }
     | { kind: 'adjust'; lease: Lease }
+    | { kind: 'kpiBrev'; lease: Lease }
     | { kind: 'expense' }
     | { kind: 'payment'; lease: Lease; period: string; due: number; existing?: Payment }
     | null
@@ -44,6 +47,12 @@ export default function PropertyPage() {
     const rows = lease ? periodRows(lease, payments, today) : []
     const ms = lease ? leaseMilestones(lease, today) : null
     const summary = yearlySummary(payments, expenses)
+
+    const removeRentChange = (l: Lease, from: string) => {
+        const change = l.rentChanges.find((c) => c.from === from)
+        if (!change || !confirm(`Slette leieendringen til ${kr(change.rent)} fra ${fmtPeriod(from)}?`)) return
+        db.updateLease(l.id, { rentChanges: l.rentChanges.filter((c) => c.from !== from) })
+    }
 
     const endLease = (l: Lease) => {
         if (confirm(`Avslutte leieforholdet med ${l.tenantName}?`)) {
@@ -90,6 +99,7 @@ export default function PropertyPage() {
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                             <h2 className="font-semibold">Leieforhold</h2>
                             <div className="flex gap-1">
+                                <Button variant="ghost" onClick={() => setDialog({ kind: 'kpiBrev', lease })}>KPI-varsel</Button>
                                 <Button className="cursor-pointer" variant="ghost" onClick={() => setDialog({ kind: 'adjust', lease })}>Juster leie</Button>
                                 <Button className="cursor-pointer" variant="ghost" onClick={() => setDialog({ kind: 'lease', lease })}>Rediger</Button>
                             </div>
@@ -132,7 +142,18 @@ export default function PropertyPage() {
                                     <dd className="space-y-0.5">
                                         <div className="tabular-nums">{kr(lease.rent)} (start)</div>
                                         {[...lease.rentChanges].sort((a, b) => a.from.localeCompare(b.from)).map((c) => (
-                                            <div key={c.from} className="tabular-nums">{kr(c.rent)} fra {fmtPeriod(c.from)} <span className="text-faint">({c.type})</span></div>
+                                            <div key={c.from} className="group flex items-center gap-1 tabular-nums">
+                                            <span>
+                                              {kr(c.rent)} fra {fmtPeriod(c.from)} <span className="text-faint">({c.type})</span>
+                                            </span>
+                                                <button
+                                                    aria-label={`Slett leieendring fra ${fmtPeriod(c.from)}`}
+                                                    className="-my-1 px-1.5 text-faint hover:text-red-600"
+                                                    onClick={() => removeRentChange(lease, c.from)}
+                                                >
+                                                    ×
+                                                </button>
+                                            </div>
                                         ))}
                                     </dd>
                                 </>
@@ -295,6 +316,7 @@ export default function PropertyPage() {
             {dialog?.kind === 'expense' && <ExpenseForm propertyId={property.id} onClose={() => setDialog(null)} />}
             {dialog?.kind === 'payment' && <PaymentForm lease={dialog.lease} period={dialog.period} due={dialog.due} onClose={() => setDialog(null)} />}
             {dialog?.kind === 'lease' && <LeaseForm propertyId={property.id} lease={dialog.lease} imported={dialog.imported} onClose={() => setDialog(null)} />}
+            {dialog?.kind === 'kpiBrev' && <KpiForm lease={dialog.lease} property={property} onClose={() => setDialog(null)} />}
         </div>
     )
 }
