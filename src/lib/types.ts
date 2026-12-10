@@ -65,6 +65,7 @@ export interface Expense {
     category: ExpenseCategory
     amount: number
     note: string
+    recurringId?: string
 }
 
 export interface LeaseDocument {
@@ -73,4 +74,19 @@ export interface LeaseDocument {
     size: number
     contentType: string
     uploadedAt: string
+}
+
+export type RecurringInterval = 'monthly' | 'quarterly' | 'yearly'
+export interface RecurringExpense {
+    id: string
+    propertyId: string
+    category: ExpenseCategory
+    amount: number
+    note: string
+    interval: RecurringInterval
+    dayOfMonth: number
+    startMonth: string
+    endMonth: string | null
+    lastGenerated: string | null
+    active: boolean
 }

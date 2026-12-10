@@ -3,10 +3,12 @@ import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, onSnapshot
 import { deleteObject, getDownloadURL, ref as storageRef, uploadBytes } from 'firebase/storage'
 import { db, storage } from './firebase'
 import { useAuth } from '../auth/AuthProvider'
-import type { Expense, Lease, LeaseDocument, Payment, Property } from './types'
+import type { Expense, Lease, LeaseDocument, Payment, Property , RecurringExpense} from './types'
+import { dueOccurrences, recurringExpenseId } from './recurring'
+import { toISO } from './rent'
 
 
-type Coll = 'properties' | 'leases' | 'payments' | 'expenses'
+type Coll = 'properties' | 'leases' | 'payments' | 'expenses' | 'recurringExpense'
 type WithoutId<T> = Omit<T, 'id'>
 
 const col = (uid: string, name: Coll) => collection(db, 'users', uid, name)
@@ -18,10 +20,11 @@ interface Data {
     leases: Lease[]
     payments: Payment[]
     expenses: Expense[]
+    recurringExpense: RecurringExpense[]
     loading: boolean
 }
 
-const empty: Data = { properties: [], leases: [], payments: [], expenses: [], loading: true }
+const empty: Data = { properties: [], leases: [], payments: [], expenses: [], recurringExpense: [] ,loading: true }
 const DataContext = createContext<Data>(empty)
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -31,7 +34,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     useEffect(() => {
         if (!user) return
         setData(empty)
-        const names: Coll[] = ['properties', 'leases', 'payments', 'expenses']
+        const names: Coll[] = ['properties', 'leases', 'payments', 'expenses', 'recurringExpense']
         const ready = new Set<Coll>()
         const unsubs = new Map<Coll, () => void>()
         const timers: number[] = []
@@ -65,6 +68,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
             unsubs.forEach((u) => u())
         }
     }, [user])
+    useRecurringSync(user?.uid, data)
 
     return <DataContext.Provider value={data}>{children}</DataContext.Provider>
 }
@@ -74,6 +78,44 @@ export const useProperties = () => { const d = useData(); return { data: d.prope
 export const useLeases = () => { const d = useData(); return { data: d.leases, loading: d.loading } }
 export const usePayments = () => { const d = useData(); return { data: d.payments, loading: d.loading } }
 export const useExpenses = () => { const d = useData(); return { data: d.expenses, loading: d.loading } }
+export const useRecurringExpenses = () => { const d = useData(); return { data: d.recurringExpense, loading: d.loading } }
+
+function useRecurringSync(uid: string | undefined, data: Data) {
+    const [tick, setTick] = useState(0)
+
+    useEffect(() => {
+        const onVisible = () => document.visibilityState === 'visible' && setTick((t) => t + 1)
+        document.addEventListener('visibilitychange', onVisible)
+        return () => document.removeEventListener('visibilitychange', onVisible)
+    }, [])
+    useEffect(() => {
+        if (!uid || data.loading) return
+        const today = toISO(new Date())
+        const propertyIds = new Set(data.properties.map((p) => p.id))
+        const batch = writeBatch(db)
+        let writes = 0
+        for (const rule of data.recurringExpense) {
+            if (!propertyIds.has(rule.propertyId)) continue
+            const due = dueOccurrences(rule, today)
+            if (!due.length) continue
+            for (const { period, date } of due) {
+                const expense: WithoutId<Expense> = {
+                    propertyId: rule.propertyId,
+                    date,
+                    category: rule.category,
+                    amount: rule.amount,
+                    note: rule.note,
+                    recurringId: rule.id,
+                }
+                batch.set(ref(uid, 'expenses', recurringExpenseId(rule.id, period)), expense)
+            }
+            batch.update(ref(uid, 'recurringExpense', rule.id), { lastGenerated: due[due.length - 1].period })
+            writes += due.length + 1
+            if (writes > 400) break
+        }
+        if (writes) report(batch.commit())
+    }, [uid, data.loading, data.recurringExpense, data.properties, tick])
+}
 
 const report = (p: Promise<unknown>) => {
     p.catch((err) => alert(`Kunne ikke lagre: ${err instanceof Error ? err.message : err}`))
@@ -86,11 +128,12 @@ export function useDb() {
     return {
         addProperty: (p: WithoutId<Property>) => report(addDoc(col(uid, 'properties'), p)),
         updateProperty: (id: string, p: Partial<Property>) => report(updateDoc(ref(uid, 'properties', id), p)),
-        deleteProperty: (id: string, related: { leases: string[]; payments: string[]; expenses: string[]; files: string[] }) => {
+        deleteProperty: (id: string, related: { leases: string[]; payments: string[]; expenses: string[]; recurring: string[]; files: string[] }) => {
             related.files.forEach((path) => deleteObject(storageRef(storage, path)).catch(() => {}))
             const batch = writeBatch(db)
             related.payments.forEach((d) => batch.delete(ref(uid, 'payments', d)))
             related.expenses.forEach((d) => batch.delete(ref(uid, 'expenses', d)))
+            related.recurring.forEach((d) => batch.delete(ref(uid, 'recurringExpense', d)))
             batch.delete(ref(uid, 'properties', id))
             report(batch.commit())
         },
@@ -128,5 +171,8 @@ export function useDb() {
         undoPayment: (id: string) => report(deleteDoc(ref(uid, 'payments', id))),
         addExpense: (e: WithoutId<Expense>) => report(addDoc(col(uid, 'expenses'), e)),
         deleteExpense: (id: string) => report(deleteDoc(ref(uid, 'expenses', id))),
+        addRecurring: (r: WithoutId<RecurringExpense>) => report(addDoc(col(uid, 'recurringExpense'), r)),
+        updateRecurring: (id: string, r: Partial<RecurringExpense>) => report(updateDoc(ref(uid, 'recurringExpense', id), r)),
+        deleteRecurring: (id: string) => report(deleteDoc(ref(uid, 'recurringExpense', id))),
     }
 }

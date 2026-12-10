@@ -51,7 +51,7 @@ export default function Login() {
         if (mode === 'reset') {
             run(async () => {
                 await sendPasswordResetEmail(auth, email)
-                setInfo('Hvis det finnes en konto med denne e-posten, har vi sendt en lenke for å lage nytt passord. Sjekk også søppelpost.')
+                setInfo('Hvis det finnes en konto med denne e-posten, så har vi sendt en lenke for å lage nytt passord. Sjekk også søppelpost.')
             })
             return
         }

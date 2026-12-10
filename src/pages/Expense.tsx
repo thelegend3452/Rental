@@ -4,6 +4,7 @@ import { useDb, useExpenses, useProperties } from '../lib/db'
 import { fmtDate, kr } from '../lib/rent'
 import { Card, Stat } from '../components/ui'
 import {Title} from "../lib/Title.ts";
+import {RecurringExpensesCard} from "../components/RecurringExpense.tsx";
 
 export default function Expenses() {
     Title('Utgifter')
@@ -39,7 +40,7 @@ export default function Expenses() {
                     <Stat key={cat} label={cat[0].toUpperCase() + cat.slice(1)} value={kr(sum)} />
                 ))}
             </div>
-
+            <RecurringExpensesCard />
             <Card className="p-0">
                 {list.length === 0 ? (
                     <p className="p-5 text-sm text-faint">Ingen utgifter i {year}. Legg til utgifter fra siden til hver bolig.</p>
@@ -51,6 +52,7 @@ export default function Expenses() {
                                     <div className="capitalize">
                                         {e.category}
                                         {e.note && <span className="normal-case text-muted"> · {e.note}</span>}
+                                        {e.recurringId && <span className="ml-1.5 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium normal-case text-brand">fast</span>}
                                     </div>
                                     <div className="text-xs text-faint">
                                         {fmtDate(e.date)} ·{' '}

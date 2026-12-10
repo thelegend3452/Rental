@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {Link, useNavigate, useParams } from 'react-router-dom'
-import { useDb, useExpenses, useLeases, usePayments, useProperties } from '../lib/db.tsx'
+import { useDb, useExpenses, useLeases, usePayments, useProperties, useRecurringExpenses  } from '../lib/db.tsx'
 import LeaseDocuments from "../components/LeaseDocuments.tsx";
 import { KpiForm } from '../components/kpiForm';
 import { currentRent, fmtDate, fmtDuration, fmtPeriod, kr, leaseMilestones, outstanding, periodRows, toISO, yearlySummary } from '../lib/rent'
@@ -33,7 +33,7 @@ export default function PropertyPage() {
     const { data: allExpenses } = useExpenses()
     const [dialog, setDialog] = useState<Dialog>(null)
     const [showAll, setShowAll] = useState(false)
-
+    const {data: allRecurring} = useRecurringExpenses()
     const property = properties.find((p) => p.id === id)
     if (loading) return <p className="text-muted">Laster…</p>
     if (!property) return <p>Fant ikke boligen. <Link to="/" className="underline">Tilbake</Link></p>
@@ -71,8 +71,8 @@ export default function PropertyPage() {
             leases: leases.map((l) => l.id),
             payments: payments.map((p) => p.id),
             expenses: expenses.map((e) => e.id),
+            recurring: allRecurring.filter((r) => r.propertyId === property.id).map((r) => r.id),
             files: leases.flatMap((l) => (l.documents ?? []).map((d) => d.path)),
-
         })
         navigate('/')
     }
@@ -168,7 +168,7 @@ export default function PropertyPage() {
                 <Card className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                         <div className="font-medium">Ingen aktiv leietaker</div>
-                        <p className="text-sm text-muted">Legg inn leieforholdet manuelt, eller last opp kontrakten fra Hybel så fylles det ut for deg.</p>
+                        <p className="text-sm text-muted">Legg inn leieforholdet manuelt, eller last opp kontrakten fra dokumenter så fylles det ut for deg.</p>
                     </div>
                     <div className="flex flex-wrap items-start gap-2">
                         <ImportContractButton onImported={(imported) => setDialog({ kind: 'lease', imported })} />
