@@ -45,16 +45,24 @@ export function Select({ label, children, ...props }: { label: string; children:
 }
 
 export function Button({
-                           variant = 'primary',
-                           className = '',
-                           ...props
-                       }: { variant?: 'primary' | 'ghost' | 'danger' } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+   variant = 'primary',
+   className = '',
+   ...props
+}: { variant?: 'primary' | 'ghost' | 'danger' } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
     const styles = {
-        primary: 'bg-accent text-ink shadow-sm hover:bg-accent-strong',
-        ghost: 'border border-line text-ink hover:bg-page',
-        danger: 'text-red-600 hover:bg-red-50',
+        primary:
+            'bg-accent text-ink border border-accent-strong shadow-[0_1px_0_0_var(--color-accent-strong),0_2px_6px_-2px_rgb(29_111_176/0.25)] hover:bg-[#ffdc5c] active:shadow-none',
+        ghost:
+            'bg-white/80 text-brand border border-line shadow-[0_1px_2px_rgb(29_111_176/0.08)] hover:bg-white hover:border-brand/40 active:bg-page',
+        danger:
+            'bg-white/80 text-red-600 border border-red-200 shadow-[0_1px_2px_rgb(220_38_38/0.08)] hover:bg-red-50 hover:border-red-300 active:bg-red-100',
     }[variant]
-    return <button {...props} className={`rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 ${styles} ${className}`} />
+    return (
+        <button
+            {...props}
+            className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold transition duration-150 select-none active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 focus-visible:ring-offset-2 focus-visible:ring-offset-page disabled:pointer-events-none disabled:opacity-50 ${styles} ${className}`}
+        />
+    )
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {

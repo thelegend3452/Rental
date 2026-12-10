@@ -23,30 +23,24 @@ body {
   position: relative;
   isolation: isolate;
   background-color: var(--color-page);
-  background-image:
-          url('/login-bg.svg'),
-          linear-gradient(180deg, #cfe8ff 0%, var(--color-page) 45%, #eef6ff 100%);
-  background-repeat: no-repeat;
-  background-position: bottom center, 0 0;
-  background-size: 100% auto, 100% 100%;
-  background-attachment: fixed;
 }
 .app-bg::before {
   content: '';
   position: fixed;
-  z-index: -1;
   top: 0;
+  left: 0;
   right: 0;
-  width: clamp(300px, 60vmin, 700px);
-  aspect-ratio: 1;
-  transform: translate(30%, -30%);
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  background: url('/login-bg.svg') 80% bottom / cover no-repeat;
+  transform: translateZ(0);
   pointer-events: none;
 }
 
 .sidebar-bg {
   background-color: var(--color-brand);
-  background-image:
-          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 120'%3E%3Cg fill='%23ffffff' fill-opacity='0.07'%3E%3Cpath d='M0 70 l40 -34 l40 34 v50 h-80z M90 55 h60 v65 h-60z M85 57 l35 -28 l35 28z M165 80 l30 -26 l30 26 v40 h-60z M225 60 h40 v60 h-40z'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 120'%3E%3Cg fill='%23ffffff' fill-opacity='0.07'%3E%3Cpath d='M0 70 l40 -34 l40 34 v50 h-80z M90 55 h60 v65 h-60z M85 57 l35 -28 l35 28z M165 80 l30 -26 l30 26 v40 h-60z M225 60 h40 v60 h-40z'/%3E%3C/g%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: bottom center;
   background-size: 100% auto;
@@ -54,6 +48,9 @@ body {
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overscroll-behavior-y: none;
+  background-color: var(--color-brand);
 }
 button, select, [role="button"] { cursor: pointer; }
 button:disabled { cursor: not-allowed; }

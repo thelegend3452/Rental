@@ -217,7 +217,7 @@ export default function PropertyPage() {
                                         </Button>
                                     )}
                                     {r.payment ? (
-                                        <Button variant="ghost" onClick={() => confirm('Fjerne alle innbetalinger for denne måneden?') && db.undoPayment(r.payment!.id)}>Angre</Button>
+                                        <Button variant="danger" onClick={() => confirm('Fjerne alle innbetalinger for denne måneden?') && db.undoPayment(r.payment!.id)}>Angre</Button>
                                     ) : (
                                         <>
                                             <Button variant="ghost" onClick={() => setDialog({ kind: 'payment', lease, period: r.period, due: r.due })} aria-label="Registrer annet beløp">
