@@ -20,13 +20,18 @@ export const FIELD_LABELS: Record<keyof ContractFields, string> = {
     dueDay: 'Forfallsdag',
 }
 
-
+const MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember']
 function toIsoDate(s: string): string | undefined {
-    const m = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/)
-    if (!m) return undefined
-    const [, d, mo, y] = m
-    const day = Number(d)
-    const month = Number(mo)
+    const numeric = s.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/)
+    const written = s.match(/(\d{1,2})\.?\s+([a-zæøå]+)\s+(\d{4})/i)
+    let day: number, month: number, y: string
+    if (numeric) {
+        ;[day, month, y] = [Number(numeric[1]), Number(numeric[2]), numeric[3]]
+    } else if (written && MONTHS.includes(written[2].toLowerCase())) {
+        ;[day, month, y] = [Number(written[1]), MONTHS.indexOf(written[2].toLowerCase()) + 1, written[3]]
+    } else {
+        return undefined
+    }
     if (day < 1 || day > 31 || month < 1 || month > 12) return undefined
     return `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
@@ -45,9 +50,7 @@ const first = (text: string, patterns: RegExp[]) => {
 }
 
 const AMOUNT = '(\\d{1,3}(?:[ .\\u00a0]\\d{3})+|\\d+)'
-const DATE = '(\\d{1,2}[./-]\\d{1,2}[./-]\\d{4})'
-
-/** Amount at the start of a line, e.g. "25 000   1203.19.90279" → 25000 (stops before the account number). */
+const DATE = `(\\d{1,2}[./-]\\d{1,2}[./-]\\d{4}|\\d{1,2}\\.?\\s+(?:${MONTHS.join('|')})\\s+\\d{4})`
 function leadingAmount(line: string | undefined): number | undefined {
     const m = line?.match(/^\s*(\d{1,3}(?:[ .\u00a0]\d{3}(?!\d))*)(?!\d)/)
     return m ? toAmount(m[1]) : undefined
@@ -99,29 +102,35 @@ export function parseContractText(raw: string): ContractFields {
     const text = raw.replace(/\s+/g, ' ')
     const out: ContractFields = {}
     const name = first(text, [
-        /Leietaker\s*:?\s*(?:Navn\s*:?\s*)?([A-ZÆØÅ][\p{L}'.-]+(?:\s+[A-ZÆØÅ][\p{L}'.-]+){0,4})\s+(?:Fødsels(?:dato|nummer|nr)|Født|Personn(?:umme)?r|Telefon|Tlf|E-post|Adresse)/u,
+        /Leietaker\s*(?:1\s+)?:?\s*(?:Navn\s*:?\s*)?([A-ZÆØÅ][\p{L}'.-]+(?:\s+[A-ZÆØÅ][\p{L}'.-]+){0,4}?),?\s+(?:[Ff]ødsels(?:dato|nummer|nr)|[Ff]ødt|[Pp]ersonn(?:umme)?r|[Tt]elefon|[Tt]lf|E-post|[Aa]dresse|\d{1,2}\.\d{1,2}\.\d{4})/u,
+        /\bog\s+([A-ZÆØÅ][\p{L}'.-]+(?:\s+[A-ZÆØÅ][\p{L}'.-]+){1,4})\s*\((?:f\.?\s*dato|født|fødselsdato|f\.)/u,
     ])
     if (name) out.tenantName = name
-
+    const period = text.match(new RegExp(`\\bfra\\s+(?:og med\\s+)?(?:den\\s+)?${DATE}\\s+til\\s+(?:og med\\s+)?(?:den\\s+)?${DATE}`, 'i'))
     const tenantIdx = name ? text.indexOf(name) : text.search(/Leietaker/i)
-    const afterTenant = tenantIdx >= 0 ? text.slice(tenantIdx, tenantIdx + 600) : text
+    const afterTenant = tenantIdx >= 0 ? text.slice(tenantIdx, tenantIdx + 600) : ''
     const phone = first(afterTenant, [/(?:Telefon|Tlf\.?|Mobil)\s*:?\s*(\+?\d[\d ]{6,14}\d)/i])
     if (phone) out.tenantPhone = phone.replace(/\s+/g, ' ')
     const email = first(afterTenant, [/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/])
     if (email) out.tenantEmail = email.toLowerCase()
-    const start = first(text, [new RegExp(`(?:Startdato|Leieforholdet starter|Fra og med|Overtakelse)\\s*:?\\s*(?:den\\s*)?${DATE}`, 'i')])
+    const start = first(text, [new RegExp(`(?:Startdato|Leieforholdet (?:starter|begynner|løper fra)|tar til|disposisjon fra|Fra og med|Overtakelse(?:sdato)?|Innflytting(?:sdato)?)\\s*:?\\s*(?:den\\s*)?${DATE}`, 'i'),
+        new RegExp(`${DATE}\\s*\\(overtakelse(?:sdato)?\\)`, 'i'),
+    ]) ?? period?.[1]
     if (start) out.startDate = toIsoDate(start)
-    const end = first(text, [new RegExp(`(?:Sluttdato|Leieforholdet opphører|Til og med)\\s*:?\\s*(?:den\\s*)?${DATE}`, 'i')])
+    const end = first(text, [new RegExp(`(?:Sluttdato|Leieforholdet opphører|Til og med)\\s*:?\\s*(?:den\\s*)?${DATE}`, 'i'), new RegExp(`opphører[^.]{0,60}?den\\s*${DATE}`, 'i'),
+    ]) ?? period?.[2]
     if (end) out.endDate = toIsoDate(end)
     const rent = first(text, [
         new RegExp(`Leie p(?:e)?r\\.? m(?:åne)?d\\.?\\s*:?\\s*kr\\.?\\s*${AMOUNT}`, 'i'), // "pr" or "per"
-        new RegExp(`(?:Månedlig leie|Husleie pr\\.? måned|Leiebeløp|Husleie)\\s*:?\\s*(?:kr\\.?|NOK)\\s*${AMOUNT}`, 'i'),
+        new RegExp(`(?:(?:Avtalt )?månedsleie|Månedlig leie(?:sum)?|Husleie p(?:e)?r\\.? måned|Leiebeløp|Husleie)\\s*(?:er\\s*)?:?\\s*(?:kr\\.?|NOK)\\s*${AMOUNT}`, 'i'),
+        new RegExp(`(?:leievederlag|månedsleie|husleie|leie)\\s+p(?:e)?r\\.?\\s+måned\\s*:?\\s*${AMOUNT}\\s*(?:,-)?\\s*(?:kr|kroner|NOK)\\b`, 'i'),
     ])
     if (rent) out.rent = toAmount(rent)
 
     const deposit = first(text, [
         new RegExp(`Beløp\\s*:?\\s*kr\\.?\\s*${AMOUNT}\\s*Type\\s*:?\\s*(?:Depositum|Garanti|Depositumsgaranti)`, 'i'),
-        new RegExp(`Depositum[^0-9]{0,40}?(?:kr\\.?|NOK)\\s*${AMOUNT}`, 'i'),
+        new RegExp(`Depositum(?:(?!(?:husleie|leie)\\s*:?\\s*(?:kr|NOK))[^.]){0,120}?(?:kr\\.?|NOK)(?![a-zæøå])\\s*${AMOUNT}`, 'i'),
+        new RegExp(`Depositum\\)?\\s*:?\\s*${AMOUNT}\\s*(?:,-)?\\s*(?:kr|kroner|NOK)\\b`, 'i'),
     ])
     if (deposit) out.deposit = toAmount(deposit)
     const due = first(text, [/betales[^.]{0,40}?den\s+(\d{1,2})\./i, /forfall[^.]{0,20}?den\s+(\d{1,2})\./i])

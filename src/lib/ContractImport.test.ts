@@ -97,6 +97,31 @@ describe('parseContractText', () => {
         })
     })
 
+    it('reads a prose contract: "Leietaker: Navn, født …", "tar til den", "opphører … den", "Månedlig leiesum"', () => {
+        const text = `Kontrakt om utleie av bolig
+        Sammendrag av hovedvilkår:   Avtalen gjelder leie av leilighet i Testveien 2, 5000 Bergen, fra 1.
+        oktober 2026 til 30. september 2029. Månedlig leie er NOK 13 800,-, og avtalt depositum er NOK 27 600,- (2
+        måneders leie).
+        Utleier:   Per Utleier, født 01.01.1970, bosatt i Testveien 1. Telefon: +47 900 00 003. E-post: per@example.com.
+        Leietaker:   Siri Test Hansen, født 02.02.2000, nåværende adresse Testgata 3,
+        5000 Bergen. Telefon: +47 900 00 004. E-post: siri@example.com.
+        Leieforholdet er tidsbestemt og tar til den   01.10.2026 . Avtalen opphører uten forutgående oppsigelse den
+        30.09.2029   kl. 12:00 (3 års varighet, jf. husleieloven § 9-3).
+        Månedlig leiesum:   NOK 13 800,- (tretten tusen åtte hundre kroner).
+        Forfall og betalingsmåte:   Leien betales forskuddsvis innen den 5. hver måned.
+        Før innflytting skal leietaker innbetale et depositum stort NOK 27 600,- (tilsvarende to måneders husleie).`
+        expect(parseContractText(text)).toEqual({
+            tenantName: 'Siri Test Hansen',
+            tenantPhone: '+47 900 00 004',
+            tenantEmail: 'siri@example.com',
+            startDate: '2026-10-01',
+            endDate: '2029-09-30',
+            rent: 13800,
+            deposit: 27600,
+            dueDay: 5,
+        })
+    })
+
     it('returns nothing for text that is not a contract', () => {
         expect(parseContractText('Kvittering for kjøp av sofa, kr 4 999')).toEqual({})
     })
